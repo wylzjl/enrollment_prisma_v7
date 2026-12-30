@@ -1,0 +1,384 @@
+<title>活动库表关系图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Prisma schema 数据库关系图（ER 图），展示 User、Activity、File、UsersOnActivities 四张 MySQL 表的主外键与一对一、一对多、多对多关系。适用于 Prisma 7 活动报名示例项目的表结构参考，可作数据库设计文档使用。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  /* Layout: 技术文档单页 — 全宽关系图可横向滚动，下方基数速查表 */
+  /* Color: 冷灰纸面 + 墨青文字 + 青绿强调（强调色只标注 N:M 参与路径） */
+  /* Type: Space Grotesk 标题 / Inter 正文 / JetBrains Mono 字段与代码 */
+  :root {
+    --bg: #f2f5f7;
+    --fg: #1b2a33;
+    --surface: #ffffff;
+    --border: #c2cfd8;
+    --muted: #5c707c;
+    --accent: #0d7285;
+    --tint: rgba(13, 114, 133, 0.07);
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f171c;
+      --fg: #d8e3ea;
+      --surface: #17222a;
+      --border: #2e404c;
+      --muted: #8ba0ac;
+      --accent: #47c2d6;
+      --tint: rgba(71, 194, 214, 0.1);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f171c;
+    --fg: #d8e3ea;
+    --surface: #17222a;
+    --border: #2e404c;
+    --muted: #8ba0ac;
+    --accent: #47c2d6;
+    --tint: rgba(71, 194, 214, 0.1);
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  header { display: flex; flex-direction: column; gap: 0.75rem; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin: 0;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 4vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lead {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  figure { margin: 0; display: flex; flex-direction: column; gap: 0.85rem; }
+  .diagram-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 12px;
+  }
+  svg.erd {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    color: var(--fg);
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 72ch;
+    margin: 0;
+  }
+
+  /* —— SVG 图元 —— */
+  svg.erd .table-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.25; }
+  svg.erd .table-head { fill: var(--tint); stroke: none; }
+  svg.erd .head-rule { stroke: var(--border); stroke-width: 1; }
+  svg.erd .tname {
+    fill: var(--fg);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  svg.erd .tkind {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  svg.erd .field {
+    fill: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  svg.erd .field-note {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  svg.erd .tag {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+  }
+  svg.erd .rel-line {
+    stroke: var(--fg);
+    stroke-width: 1.5;
+    fill: none;
+    opacity: 0.85;
+  }
+  svg.erd .rel-line.acc {
+    stroke: var(--accent);
+    opacity: 1;
+  }
+  svg.erd .rel-label {
+    fill: var(--fg);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  svg.erd .rel-label.acc { fill: var(--accent); }
+  svg.erd .card {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  svg.erd .card.acc { fill: var(--accent); }
+  svg.erd #arrow path { fill: var(--fg); }
+  svg.erd #arrow-acc path { fill: var(--accent); }
+
+  /* —— 速查表 —— */
+  section.ref { display: flex; flex-direction: column; gap: 0.75rem; }
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 520px;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    min-width: 0;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  td.mono { font-family: var(--font-mono); font-size: 12.5px; }
+  td .acc { color: var(--accent); font-weight: 500; }
+  .note { margin: 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    background: var(--tint);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">prisma/schema.prisma · mysql</p>
+    <h1>活动库表关系图</h1>
+    <p class="lead">四张表的连接方式：用户发布活动，活动挂一张海报文件，报名参加通过关联表拆成两个一对多。</p>
+  </header>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg class="erd" viewBox="0 0 1020 680" role="img"
+           aria-label="User、Activity、File、UsersOnActivities 四张表的关系图：User 发布 Activity 为一对多，Activity 与 File 为一对一海报，User 与 Activity 经 UsersOnActivities 关联表构成多对多参与关系。">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" />
+          </marker>
+          <marker id="arrow-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" />
+          </marker>
+        </defs>
+
+        <!-- ============ User ============ -->
+        <g>
+          <rect class="table-box" x="50" y="110" width="250" height="212" rx="6" />
+          <rect class="table-head" x="50" y="110" width="250" height="34" rx="6" />
+          <rect class="table-head" x="50" y="130" width="250" height="14" />
+          <line class="head-rule" x1="50" y1="144" x2="300" y2="144" />
+          <text class="tname" x="64" y="133">User</text>
+          <text class="tkind" x="286" y="133" text-anchor="end">model</text>
+
+          <text class="field" x="64" y="168">id</text>
+          <text class="tag" x="286" y="168" text-anchor="end">PK</text>
+          <text class="field" x="64" y="189">email</text>
+          <text class="tag" x="286" y="189" text-anchor="end">UQ</text>
+          <text class="field" x="64" y="210">accountName</text>
+          <text class="tag" x="286" y="210" text-anchor="end">UQ</text>
+          <text class="field" x="64" y="231">hash</text>
+          <text class="field" x="64" y="252">salt</text>
+          <text class="field" x="64" y="273">role</text>
+          <text class="tag" x="286" y="273" text-anchor="end">enum Role</text>
+          <text class="field" x="64" y="294">createdAt</text>
+          <text class="field" x="64" y="315">updatedAt</text>
+        </g>
+
+        <!-- ============ Activity ============ -->
+        <g>
+          <rect class="table-box" x="390" y="70" width="310" height="318" rx="6" />
+          <rect class="table-head" x="390" y="70" width="310" height="34" rx="6" />
+          <rect class="table-head" x="390" y="90" width="310" height="14" />
+          <line class="head-rule" x1="390" y1="104" x2="700" y2="104" />
+          <text class="tname" x="404" y="93">Activity</text>
+          <text class="tkind" x="686" y="93" text-anchor="end">model</text>
+
+          <text class="field" x="404" y="128">id</text>
+          <text class="tag" x="686" y="128" text-anchor="end">PK</text>
+          <text class="field" x="404" y="149">status</text>
+          <text class="tag" x="686" y="149" text-anchor="end">enum ActivityStatus</text>
+          <text class="field" x="404" y="170">publisherId</text>
+          <text class="tag" x="686" y="170" text-anchor="end">FK</text>
+          <text class="field" x="404" y="191">content</text>
+          <text class="field" x="404" y="212">location</text>
+          <text class="field" x="404" y="233">fileId</text>
+          <text class="tag" x="686" y="233" text-anchor="end">FK · UQ</text>
+          <text class="field" x="404" y="254">enrollmentStartTime</text>
+          <text class="field" x="404" y="275">enrollmentEndTime</text>
+          <text class="field" x="404" y="296">name</text>
+          <text class="field" x="404" y="317">maxParticipants</text>
+          <text class="field" x="404" y="338">participantsCount</text>
+          <text class="field" x="404" y="359">createdAt</text>
+          <text class="field" x="404" y="380">updatedAt</text>
+        </g>
+
+        <!-- ============ File ============ -->
+        <g>
+          <rect class="table-box" x="780" y="110" width="190" height="192" rx="6" />
+          <rect class="table-head" x="780" y="110" width="190" height="34" rx="6" />
+          <rect class="table-head" x="780" y="130" width="190" height="14" />
+          <line class="head-rule" x1="780" y1="144" x2="970" y2="144" />
+          <text class="tname" x="794" y="133">File</text>
+          <text class="tkind" x="956" y="133" text-anchor="end">model</text>
+
+          <text class="field" x="794" y="168">id</text>
+          <text class="tag" x="956" y="168" text-anchor="end">PK</text>
+          <text class="field" x="794" y="189">name</text>
+          <text class="field" x="794" y="210">type</text>
+          <text class="tag" x="956" y="210" text-anchor="end">enum FileType</text>
+          <text class="field" x="794" y="231">attributeType</text>
+          <text class="tag" x="956" y="231" text-anchor="end">enum</text>
+          <text class="field" x="794" y="252">url</text>
+          <text class="field" x="794" y="273">createdAt</text>
+          <text class="field" x="794" y="294">updatedAt</text>
+        </g>
+
+        <!-- ============ UsersOnActivities ============ -->
+        <g>
+          <rect class="table-box" x="390" y="460" width="310" height="172" rx="6" />
+          <rect class="table-head" x="390" y="460" width="310" height="34" rx="6" />
+          <rect class="table-head" x="390" y="480" width="310" height="14" />
+          <line class="head-rule" x1="390" y1="494" x2="700" y2="494" />
+          <text class="tname" x="404" y="483">UsersOnActivities</text>
+          <text class="tkind" x="686" y="483" text-anchor="end">model · 关联表</text>
+
+          <text class="field" x="404" y="518">id</text>
+          <text class="tag" x="686" y="518" text-anchor="end">PK</text>
+          <text class="field" x="404" y="539">userId</text>
+          <text class="tag" x="686" y="539" text-anchor="end">FK</text>
+          <text class="field" x="404" y="560">activityId</text>
+          <text class="tag" x="686" y="560" text-anchor="end">FK</text>
+          <text class="field-note" x="404" y="581">@@unique([userId, activityId])</text>
+          <text class="field" x="404" y="602">createdAt</text>
+          <text class="field" x="404" y="623">updatedAt</text>
+        </g>
+
+        <!-- ====== 关系线 ====== -->
+
+        <!-- 1) User 发布 Activity : 1:N -->
+        <line class="rel-line" x1="300" y1="200" x2="390" y2="165" marker-end="url(#arrow)" />
+        <text class="rel-label" x="345" y="164" text-anchor="middle">发布 · publisherId</text>
+        <text class="card" x="306" y="222">1</text>
+        <text class="card" x="380" y="188">N</text>
+
+        <!-- 2) Activity 1:1 File（海报） -->
+        <line class="rel-line" x1="700" y1="175" x2="780" y2="185" marker-end="url(#arrow)" />
+        <text class="rel-label" x="740" y="162" text-anchor="middle">海报 · fileId</text>
+        <text class="card" x="706" y="197">1</text>
+        <text class="card" x="772" y="203">1</text>
+
+        <!-- 3) User 1:N UsersOnActivities（参与） -->
+        <path class="rel-line acc" d="M175,322 V546 H382" marker-end="url(#arrow-acc)" />
+        <text class="rel-label acc" x="278" y="532" text-anchor="middle">参与 · userId</text>
+        <text class="card acc" x="182" y="342">1</text>
+        <text class="card acc" x="366" y="534">N</text>
+
+        <!-- 4) Activity 1:N UsersOnActivities（报名） -->
+        <path class="rel-line acc" d="M545,388 V458" marker-end="url(#arrow-acc)" />
+        <text class="rel-label acc" x="562" y="428">报名 · activityId</text>
+        <text class="card acc" x="552" y="404">1</text>
+        <text class="card acc" x="552" y="452">N</text>
+      </svg>
+    </div>
+    <figcaption>图 1 · User 发布 Activity（1:N），Activity 通过 fileId 关联一张海报 File（1:1）。用户报名经关联表 UsersOnActivities 拆成两个一对多，构成 User 与 Activity 的 N:M，userId + activityId 联合唯一。青绿色的两条线是这条参与路径。</figcaption>
+  </figure>
+
+  <section class="ref">
+    <h2>关系速查</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>关系</th>
+            <th>基数</th>
+            <th>由哪个字段决定</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>User 发布 Activity</td>
+            <td class="mono">1 : N</td>
+            <td class="mono">Activity.publisherId → User.id</td>
+          </tr>
+          <tr>
+            <td>Activity 挂海报 File</td>
+            <td class="mono">1 : 1</td>
+            <td class="mono">Activity.fileId → File.id <span class="acc">(@unique)</span></td>
+          </tr>
+          <tr>
+            <td>User 参与 Activity</td>
+            <td class="mono"><span class="acc">N : M</span></td>
+            <td class="mono">UsersOnActivities.userId + activityId（联合唯一）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">四个枚举挂在对应字段上：<code>Role</code> → User.role，<code>ActivityStatus</code> → Activity.status，<code>FileType</code> / <code>FileAttributeType</code> → File.type / File.attributeType。所有表都带 <code>createdAt</code> / <code>updatedAt</code>，由数据库默认值维护。</p>
+  </section>
+</main>
