@@ -163,7 +163,7 @@ DATABASE_PORT=3306
 
 打开 `prisma/schema.prisma` 并添加以下模型：
 
-```
+```psl
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -194,7 +194,7 @@ model Post {
 
 创建第一次迁移以建立数据库表：
 
-```
+```sh
 pnpm prisma migrate dev --name init
 ```
 
@@ -202,7 +202,7 @@ pnpm prisma migrate dev --name init
 
 现在运行以下命令生成 Prisma Client：
 
-```
+```sh
 pnpm prisma generate
 ```
 
@@ -210,7 +210,7 @@ pnpm prisma generate
 
 所有依赖都已安装完毕，现在可以实例化 Prisma Client 了。你需要把 Prisma ORM 驱动适配器的实例传给 `PrismaClient` 构造函数：
 
-```
+```ts
 import "dotenv/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client";
@@ -231,7 +231,7 @@ export { prisma };
 
 创建一个 `script.ts` 文件来测试你的搭建成果：
 
-```
+```ts
 import { prisma } from "./lib/prisma";
 
 async function main() {
@@ -275,7 +275,7 @@ main()
 
 运行该脚本：
 
-```
+```sh
 pnpm dlx tsx script.ts
 ```
 
